@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "next build",
+    "build": "next build && node scripts/ffc-wrap-policy-pages.mjs out",
     "preview": "pnpm exec serve out -l 3000",
     "lint": "eslint",
     "format": "prettier --write .",
