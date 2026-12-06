@@ -200,7 +200,8 @@ export const siteConfig: SiteConfig = {
   // Empty = the footer's Donate / Volunteer links email contactEmail instead.
   donationUrl: '',
   volunteerUrl: '',
-  description: 'Lighthouse Youth & Community Services',
+  description:
+    'Lighthouse Youth & Community Services: foster families with teens preparing to age out, foster children living in group homes.',
   shortDescription: 'Lighthouse Youth & Community Services',
   url: 'https://lighthouseycs.org',
   twitterHandle: '',
