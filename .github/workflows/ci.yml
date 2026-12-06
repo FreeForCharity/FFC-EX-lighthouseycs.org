@@ -1,0 +1,172 @@
+name: CI - Build and Test
+
+on:
+  # Lets "Test and Build" be a required check: a merge queue waits for it on
+  # the merge group before landing a PR. Added by FFC-Cloudflare-Automation
+  # workflow 756 ahead of requiring the check in the org-wide ruleset.
+  merge_group:
+  # Runs on all pull requests
+  pull_request:
+    branches: ['main']
+
+  # Runs on pushes to main (before deploy)
+  push:
+    branches: ['main']
+
+  # Allows manual trigger from Actions tab
+  workflow_dispatch:
+
+# Cancel in-progress CI runs for the same PR/branch
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-unit:
+    name: Test and Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Check for prohibited lockfiles
+        run: |
+          if [ -f package-lock.json ] || [ -f yarn.lock ]; then
+            echo "::error::Prohibited lockfile detected (package-lock.json or yarn.lock). Only pnpm-lock.yaml is permitted."
+            exit 1
+          fi
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check formatting
+        run: pnpm run format:check
+
+      - name: Run linting
+        run: pnpm run lint
+
+      - name: Run unit tests with coverage
+        id: coverage
+        run: pnpm run test:coverage
+        env:
+          CI: true
+
+      - name: Upload unit coverage
+        if: ${{ always() && steps.coverage.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-coverage
+          path: coverage/
+          retention-days: 7
+
+      - name: Build Next.js site
+        run: pnpm run build
+        # Note: Do NOT set NEXT_PUBLIC_BASE_PATH here
+        # The basePath is only needed for actual GitHub Pages deployment (in deploy.yml)
+        # E2E tests need to run against a build without basePath since the test server
+        # (serve -s out) doesn't understand basePath routing
+
+      - name: Upload build output
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-output
+          path: |
+            .next/
+            out/
+          include-hidden-files: true
+          retention-days: 7
+
+  e2e:
+    name: E2E (shard ${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    needs: build-and-unit
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download build output
+        uses: actions/download-artifact@v8
+        with:
+          name: build-output
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run E2E tests (sharded)
+        run: pnpm run test:e2e --shard=${{ matrix.shard }}/4
+        env:
+          CI: true
+
+      - name: Upload Playwright report (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-shard-${{ matrix.shard }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
+  link-check:
+    name: Link Check (soft fail)
+    runs-on: ubuntu-latest
+    needs: build-and-unit
+    continue-on-error: true
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Next.js site
+        run: pnpm run build
+        # Keep this build base-path-free like build-and-unit so the local
+        # link-check server can resolve clean URLs the same way GitHub Pages does.
+
+      - name: Run link checker
+        run: pnpm run check-links
