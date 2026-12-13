@@ -2,6 +2,12 @@ import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
   output: 'export',
+  env: {
+    // The footer's "Manage this site" link names this site's own repository.
+    // GitHub Actions sets GITHUB_REPOSITORY on every build.
+    NEXT_PUBLIC_GITHUB_REPOSITORY:
+      process.env.NEXT_PUBLIC_GITHUB_REPOSITORY || process.env.GITHUB_REPOSITORY || '',
+  },
   // Ensures static export writes privacy-policy/index.html instead of privacy-policy.html
   // so the local preview server (`serve -s out`) resolves paths correctly.
   trailingSlash: true,
