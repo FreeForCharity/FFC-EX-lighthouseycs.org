@@ -15,7 +15,7 @@
  *
  *   node scripts/ffc-relativize-clone.mjs [dir]   (default: public)
  */
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -145,6 +145,25 @@ export function addHeadTags(html, depth) {
   return html.replace(/<head(\s[^>]*)?>/i, (m) => m + tags)
 }
 
+/**
+ * Policy and 404 pages are wrapped in the home page's shell, so its menu marks
+ * Home as the current page. Drop that marker on pages that are not home.
+ */
+export function stripCurrentNav(html) {
+  return html
+    .replace(/\s+aria-current=["']page["']/g, '')
+    .replace(/(<li\b[^>]*\bclass=["'][^"']*?)\s*\bcurrent(?:-menu-item|_page_item)\b/g, '$1')
+}
+
+const NOT_HOME = new Set([
+  'privacy-policy',
+  'cookie-policy',
+  'terms-of-service',
+  'donation-policy',
+  'vulnerability-disclosure-policy',
+  'security-acknowledgements',
+])
+
 /** Root-absolute url(/x/...) in a stylesheet `depth` directories deep. */
 export function relativizeCss(css, depth, known) {
   const up = depth === 0 ? './' : '../'.repeat(depth)
@@ -183,7 +202,8 @@ export function relativizeDir(dir, { headTags = false } = {}) {
       depth,
       known
     )
-    const final = headTags ? addHeadTags(after, depth) : after
+    const tagged = headTags ? addHeadTags(after, depth) : after
+    const final = NOT_HOME.has(rel[0]) ? stripCurrentNav(tagged) : tagged
     if (final !== before) {
       writeFileSync(file, final)
       changed++
@@ -227,9 +247,12 @@ export async function write404(outDir) {
     '?"/"+location.pathname.split("/")[1]+"/":"/")+\'">\')</script>'
   html = html.replace(/<head(\s[^>]*)?>/i, (m) => m + base)
   html = html.replace(/<meta name=["']robots["'][^>]*>/i, '<meta name="robots" content="noindex">')
+  html = stripCurrentNav(html)
   writeFileSync(join(outDir, '404.html'), html)
-  if (existsSync(join(outDir, '404', 'index.html')))
-    writeFileSync(join(outDir, '404', 'index.html'), html)
+  // Next also exports 404/ and _not-found/ as ordinary pages, which GitHub
+  // Pages serves with status 200. Pages serves 404.html (status 404) for any
+  // missing path, so these copies are dropped.
+  for (const d of ['404', '_not-found']) rmSync(join(outDir, d), { recursive: true, force: true })
   return true
 }
 
