@@ -1,0 +1,19 @@
+.wpcf7-form-control.wpcf7-text.wpcf7-validates-as-required {
+  padding: 14px;
+  width: 100%;
+}
+
+.wpcf7-form-control.wpcf7-textarea {
+  width: 104%;
+}
+
+.wpcf7-form-control.wpcf7-submit.has-spinner {
+  padding: 15px;
+  padding-right: 30px;
+  padding-left: 30px;
+  background-color: #000000;
+  color: #ffffff;
+  font-size: 18px;
+  border-width: 0px;
+  border-radius: 10px;
+}

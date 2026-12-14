@@ -30,3 +30,7 @@ playwright-report
 .DS_Store
 *.pem
 DEPENDABOT.md
+# Static WordPress clone assets (not source)
+scripts/ffc-wrap-policy-pages.mjs
+# Static WordPress clone assets (not source)
+public/

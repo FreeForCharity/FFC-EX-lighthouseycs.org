@@ -18,10 +18,9 @@
 # Contact line out entirely rather than list another organization's address,
 # and add `Contact: mailto:<address>` once the charity supplies one.
 
-Contact: mailto:clarkemoyer@freeforcharity.org
 Expires: 2027-12-31T00:00:00.000Z
 Preferred-Languages: en
-Canonical: https://ffcworkingsite1.org/FFC-IN-Footer_Only_Template/.well-known/security.txt
-Canonical: https://ffcworkingsite1.org/FFC-IN-Footer_Only_Template/security.txt
-Policy: https://ffcworkingsite1.org/FFC-IN-Footer_Only_Template/vulnerability-disclosure-policy
-Acknowledgments: https://ffcworkingsite1.org/FFC-IN-Footer_Only_Template/security-acknowledgements
+Canonical: https://lighthouseycs.org/.well-known/security.txt
+Canonical: https://lighthouseycs.org/security.txt
+Policy: https://lighthouseycs.org/vulnerability-disclosure-policy
+Acknowledgments: https://lighthouseycs.org/security-acknowledgements
