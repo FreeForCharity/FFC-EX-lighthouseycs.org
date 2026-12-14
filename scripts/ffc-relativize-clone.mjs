@@ -102,6 +102,19 @@ export function fixImportMap(html, depth, known) {
   )
 }
 
+/**
+ * WordPress head links that point at server endpoints a static copy does not
+ * have (RSS feeds, oEmbed and REST discovery, xmlrpc EditURI, shortlink) and
+ * httrack's dns-prefetch rewritten to a local folder. Invisible to visitors,
+ * but every one is a 404 on github.io and after cutover.
+ */
+export function stripDeadHeadLinks(html) {
+  return html.replace(
+    /<link\b(?=[^>]*\brel=["'](?:alternate|https:\/\/api\.w\.org\/|EditURI|shortlink|dns-prefetch)["'])[^>]*>\s*/gi,
+    (m) => (/rel=["']alternate["'][^>]*hreflang=/i.test(m) ? m : '')
+  )
+}
+
 /** Root-absolute url(/x/...) in a stylesheet `depth` directories deep. */
 export function relativizeCss(css, depth, known) {
   const up = depth === 0 ? './' : '../'.repeat(depth)
@@ -131,7 +144,9 @@ export function relativizeDir(dir) {
     const before = readFileSync(file, 'utf8')
     const after = fixImportMap(
       clampDotDot(
-        stripEmojiLoader(absolutizeMeta(relativize(before, depth, known), ORIGIN)),
+        stripDeadHeadLinks(
+          stripEmojiLoader(absolutizeMeta(relativize(before, depth, known), ORIGIN))
+        ),
         depth,
         known
       ),

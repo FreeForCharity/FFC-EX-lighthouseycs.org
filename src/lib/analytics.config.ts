@@ -23,7 +23,7 @@
  * The explicit `: string` matters: without it TypeScript narrows the constant
  * to its literal value and rejects the empty-string comparisons the guards use.
  */
-export const GTM_ID: string = 'GTM-TQ5H8HPR'
+export const GTM_ID: string = ''
 
 /**
  * TRUE when this site is directed to children — a youth sports club, a
