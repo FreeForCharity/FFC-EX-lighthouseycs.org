@@ -115,6 +115,36 @@ export function stripDeadHeadLinks(html) {
   )
 }
 
+/**
+ * Head tags the FFC post-deploy smoke check wants on every page (CSP meta,
+ * referrer policy, theme colour, web manifest, og:title, twitter:card). The
+ * cloned theme relies on inline scripts, so the CSP only upgrades insecure
+ * requests and blocks plugins and <base> hijacking. Idempotent. No icon links
+ * are added: the cloned pages already link the charity's own site icon.
+ */
+export function addHeadTags(html, depth) {
+  if (/name=["']ffc-head-tags["']/.test(html) || !/<head[\s>]/i.test(html)) return html
+  const up = depth === 0 ? '' : '../'.repeat(depth)
+  let tags =
+    '<meta name="ffc-head-tags" content="1">' +
+    `<meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests; object-src 'none'; base-uri 'self'">`
+  if (!/<meta[^>]+name=["']referrer["']/i.test(html))
+    tags += '<meta name="referrer" content="strict-origin-when-cross-origin">'
+  if (!/<meta[^>]+name=["']theme-color["']/i.test(html))
+    tags += '<meta name="theme-color" content="#111111">'
+  if (!/<link[^>]+rel=["']manifest["']/i.test(html))
+    tags += `<link rel="manifest" href="${up}manifest.webmanifest">`
+  if (!/<meta[^>]+property=["']og:title["']/i.test(html)) {
+    const t = (html.match(/<title>([^<]*)<\/title>/i) || [])[1]
+    if (t) tags += `<meta property="og:title" content="${t.replace(/"/g, '&quot;')}">`
+  }
+  if (!/<meta[^>]+name=["']twitter:card["']/i.test(html))
+    tags += '<meta name="twitter:card" content="summary">'
+  if (/<meta charset=["']?UTF-8["']?\s*\/?>/i.test(html))
+    return html.replace(/<meta charset=["']?UTF-8["']?\s*\/?>/i, (m) => m + tags)
+  return html.replace(/<head(\s[^>]*)?>/i, (m) => m + tags)
+}
+
 /** Root-absolute url(/x/...) in a stylesheet `depth` directories deep. */
 export function relativizeCss(css, depth, known) {
   const up = depth === 0 ? './' : '../'.repeat(depth)
@@ -134,7 +164,7 @@ export function absolutizeMeta(html, origin) {
   )
 }
 
-export function relativizeDir(dir) {
+export function relativizeDir(dir, { headTags = false } = {}) {
   const root = resolve(dir)
   const known = (seg) => GENERATED.has(seg) || existsSync(join(root, seg))
   let changed = 0
@@ -153,8 +183,9 @@ export function relativizeDir(dir) {
       depth,
       known
     )
-    if (after !== before) {
-      writeFileSync(file, after)
+    const final = headTags ? addHeadTags(after, depth) : after
+    if (final !== before) {
+      writeFileSync(file, final)
       changed++
     }
   }
@@ -204,7 +235,24 @@ export async function write404(outDir) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const dir = process.argv[2] || 'public'
-  const n = relativizeDir(dir)
+  const build = process.argv.includes('--404')
+  const n = relativizeDir(dir, { headTags: build })
+  const mf = join(resolve(dir), 'manifest.webmanifest')
+  if (build && existsSync(mf)) {
+    // The template manifest points at FFC's own icons at the domain root. Use
+    // the charity's site icon, with URLs relative to the manifest itself so
+    // they work on the github.io preview and on the real domain.
+    const m = JSON.parse(readFileSync(mf, 'utf8'))
+    const icon = 'wp-content/uploads/2024/01/WhatsApp-Image-2024-01-07-at-8.20.20-PM'
+    m.start_url = './'
+    m.scope = './'
+    m.theme_color = '#111111'
+    m.icons = [
+      { src: `${icon}-150x150.png`, sizes: '150x150', type: 'image/png' },
+      { src: `${icon}.png`, sizes: '443x328', type: 'image/png' },
+    ]
+    writeFileSync(mf, JSON.stringify(m))
+  }
   console.log(`[ffc-relativize-clone] ${n} page(s) rewritten to page-relative URLs in ${dir}`)
   if (process.argv.includes('--404')) {
     const ok = await write404(resolve(dir))
