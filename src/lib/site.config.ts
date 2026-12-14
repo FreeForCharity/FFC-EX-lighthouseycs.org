@@ -210,9 +210,15 @@ export const siteConfig: SiteConfig = {
   themeColor: '#ffffff',
   vulnerabilityDisclosurePath: '/vulnerability-disclosure-policy',
   social: [],
-  ein: '',
-  phone: { display: '', tel: '' },
-  addresses: [],
+  ein: '92-1456994',
+  phone: { display: '262-417-6941', tel: '+12624176941' },
+  addresses: [
+    {
+      label: 'Address',
+      lines: ['2635 4 Mile Road Number 4077', 'Racine, WI 53404'],
+      mapUrl: 'https://www.google.com/maps/search/?api=1&query=2635+4+Mile+Road+Racine+WI+53404',
+    },
+  ],
   taxStatusLabel: '',
   guidestar: { sealUrl: '', profileUrl: '', directProfileUrl: '' },
   supportedBy: {
@@ -223,17 +229,7 @@ export const siteConfig: SiteConfig = {
   // parentOrg is intentionally unset: this template is for standalone
   // charities by default. Set it only for a genuine "a project of"
   // fiscal-sponsorship relationship.
-  pending: [
-    'email',
-    'phone',
-    'address',
-    'ein',
-    'guidestar',
-    'social',
-    'team',
-    'donationUrl',
-    'volunteerUrl',
-  ],
+  pending: ['email', 'guidestar', 'social', 'team', 'donationUrl', 'volunteerUrl'],
 }
 
 function configuredBasePath(): string {
