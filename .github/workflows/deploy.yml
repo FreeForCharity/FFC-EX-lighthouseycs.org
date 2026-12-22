@@ -63,10 +63,10 @@ jobs:
           path: |
             .next/cache
           # Generate a new cache whenever packages or source files change.
-          key: ${{ runner.os }}-nextjs-${{ hashFiles('**/pnpm-lock.yaml') }}-${{ hashFiles('**.[jt]s', '**.[jt]sx') }}
+          key: ${{ runner.os }}-nextjs-v2-${{ hashFiles('**/pnpm-lock.yaml') }}-${{ hashFiles('**.[jt]s', '**.[jt]sx') }}
           # If source files changed but packages didn't, rebuild from a prior cache.
           restore-keys: |
-            ${{ runner.os }}-nextjs-${{ hashFiles('**/pnpm-lock.yaml') }}-
+            ${{ runner.os }}-nextjs-v2-${{ hashFiles('**/pnpm-lock.yaml') }}-
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -97,6 +97,11 @@ jobs:
           # See "Determine base path" above. Set automatically based on
           # whether public/CNAME exists.
           NEXT_PUBLIC_BASE_PATH: ${{ steps.basepath.outputs.value }}
+          # Read by the footer's "Manage this site" link. next.config.ts sets it
+          # too, but the config can be bypassed (configure-pages writes its own
+          # next.config.js) or served from a stale .next/cache, and then the link
+          # silently disappears from the published site.
+          NEXT_PUBLIC_GITHUB_REPOSITORY: ${{ github.repository }}
 
       - name: Upload artifact for Pages
         uses: actions/upload-pages-artifact@v5
